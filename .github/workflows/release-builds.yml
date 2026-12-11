@@ -314,7 +314,11 @@ jobs:
 
       - name: Install app bundle
         # macdeployqt + scripts/macos_finalise_bundle.py; produces build/xSTUDIO.app.
-        run: cmake --build build --target install
+        # Qt's mimer/odbc/psql SQL drivers link libraries at fixed paths on the Qt build host;
+        # xSTUDIO does not use Qt SQL, so drop them. package-macos.sh re-signs the bundle.
+        run: |
+          cmake --build build --target install
+          rm -f build/xSTUDIO.app/Contents/PlugIns/sqldrivers/libqsql{mimer,odbc,psql}.dylib
 
       - name: Verify app bundle
         # Report-only; a scan crash still exits 1, hence continue-on-error.

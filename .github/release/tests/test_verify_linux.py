@@ -72,6 +72,8 @@ def test_runtime_packages_verbatim():
         "python3", "mesa-libGL", "mesa-libEGL", "libglvnd-glx", "libxkbcommon", "libxkbcommon-x11",
         "fontconfig", "freetype", "alsa-lib", "pulseaudio-libs", "libX11", "libxcb", "xcb-util-wm",
         "xcb-util-image", "xcb-util-keysyms", "xcb-util-renderutil", "xcb-util-cursor",
+        # Added after the first Rocky 9 verify report (run 48847229305).
+        "libglvnd-opengl", "libatomic", "libwayland-cursor", "libwayland-egl",
     ]
 
 

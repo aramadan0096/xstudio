@@ -133,7 +133,7 @@ xattr -dr com.apple.quarantine /Applications/xSTUDIO.app
 and run `bin/xstudio`:
 
 ```sh
-sudo dnf install -y python3 mesa-libGL mesa-libEGL libglvnd-glx libxkbcommon libxkbcommon-x11 fontconfig freetype alsa-lib pulseaudio-libs libX11 libxcb xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-cursor
+sudo dnf install -y python3 mesa-libGL mesa-libEGL libglvnd-glx libxkbcommon libxkbcommon-x11 fontconfig freetype alsa-lib pulseaudio-libs libX11 libxcb xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-cursor libglvnd-opengl libatomic libwayland-cursor libwayland-egl
 tar -xzf xSTUDIO-<version>-linux-x86_64-rocky9.tar.gz
 ./xSTUDIO-<version>/bin/xstudio
 ```

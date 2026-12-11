@@ -29,6 +29,7 @@ LINUX_RUNTIME_PACKAGES = [
     "python3", "mesa-libGL", "mesa-libEGL", "libglvnd-glx", "libxkbcommon", "libxkbcommon-x11",
     "fontconfig", "freetype", "alsa-lib", "pulseaudio-libs", "libX11", "libxcb", "xcb-util-wm",
     "xcb-util-image", "xcb-util-keysyms", "xcb-util-renderutil", "xcb-util-cursor",
+    "libglvnd-opengl", "libatomic", "libwayland-cursor", "libwayland-egl",
 ]
 SYSTEM_DIRS = ("/lib64", "/usr/lib64", "/lib", "/usr/lib")
 HOST_MARKERS = ("/opt/qt/", "/src/", "vcpkg_installed")
