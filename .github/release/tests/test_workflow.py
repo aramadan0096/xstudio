@@ -218,7 +218,7 @@ def test_intel_build_tools_skip_brew():
     assert tools["if"] == "matrix.arch == 'x86_64'"
     for key in ("AUTOMAKE_SHA256", "AUTOCONF_ARCHIVE_SHA256"):
         assert re.fullmatch(r"[0-9a-f]{64}", tools["env"][key])
-    assert "shasum -a 256 -c" in tools["run"] and "https://ftpmirror.gnu.org/gnu/" in tools["run"]
+    assert "shasum -a 256 -c" in tools["run"] and "https://mirrors.ocf.berkeley.edu/gnu" in tools["run"]
     deps = steps[names.index("Build deps")]
     assert deps["env"]["SKIP_BREW"] == "${{ matrix.arch == 'x86_64' && '1' || '0' }}"
     assert names.index("Install build tools (Intel)") < names.index("Build deps")

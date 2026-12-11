@@ -279,8 +279,13 @@ jobs:
           set -euo pipefail
           brew list nasm >/dev/null 2>&1 || brew install nasm  # still has an Intel bottle
           build_gnu() {  # <name> <version> <sha256>
-            local tarball="$RUNNER_TEMP/$1-$2.tar.xz"
-            curl -fsSL --retry 5 --retry-all-errors -o "$tarball" "https://ftpmirror.gnu.org/gnu/$1/$1-$2.tar.xz"
+            local tarball="$RUNNER_TEMP/$1-$2.tar.xz" mirror
+            # ftpmirror.gnu.org can redirect to ftp.gnu.org, which runners often cannot reach.
+            # Any mirror will do: the sha256 check below is what we trust.
+            for mirror in https://mirrors.ocf.berkeley.edu/gnu https://mirrors.kernel.org/gnu https://ftpmirror.gnu.org/gnu; do
+              curl -fsSL --connect-timeout 20 --retry 2 -o "$tarball" "$mirror/$1/$1-$2.tar.xz" && break
+              echo "::warning::$mirror failed for $1-$2"
+            done
             echo "$3  $tarball" | shasum -a 256 -c -
             tar -xJf "$tarball" -C "$RUNNER_TEMP"
             (cd "$RUNNER_TEMP/$1-$2" && ./configure --prefix=/usr/local && make -j"$(sysctl -n hw.ncpu)" install)
