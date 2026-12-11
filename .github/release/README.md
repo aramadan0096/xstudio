@@ -49,6 +49,9 @@ packaging steps that upstream CI never runs. Plan: `docs/superpowers/plans/2026-
    generated notes. Re-running it replaces the assets. The release is marked pre-release until
    the packages are accepted on real machines.
 
+   Anyone with write access can push a `studio-v*` tag and publish a public release. Add a
+   repository tag ruleset restricting creation of `studio-v*` tags (Settings › Rules › Rulesets).
+
 ## Syncing with upstream
 
 ```sh

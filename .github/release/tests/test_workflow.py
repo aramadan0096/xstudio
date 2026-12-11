@@ -1,4 +1,5 @@
 import re
+import sys
 from pathlib import Path
 
 import yaml
@@ -65,6 +66,7 @@ def test_runners_and_timeouts():
     assert WF["jobs"]["macos"]["runs-on"] == "${{ matrix.os }}"
     assert {i["os"] for i in WF["jobs"]["macos"]["strategy"]["matrix"]["include"]} == {"macos-15", "macos-15-intel"}
     assert all(WF["jobs"][j]["timeout-minutes"] == 360 for j in BUILD_JOBS)
+    assert WF["jobs"]["prepare"]["timeout-minutes"] == 15
 
 
 def test_macos_matrix_triplets():
@@ -175,3 +177,24 @@ def test_linux_package_returns_dist_to_runner_user():
     upload = next(i for i, s in enumerate(steps) if s.get("with", {}).get("name") == "pkg-linux-x86_64")
     # The tarball is uploaded before the verify container runs, so a dnf failure can't lose it.
     assert steps.index(pkg) < upload < steps.index(_step_running("linux", "verify_linux.py"))
+
+
+def test_linux_verify_survives_runtime_package_install_failure():
+    script = _step_running("linux", "verify_linux.py")["run"]
+    line = next(l for l in script.splitlines() if "dnf install -y --setopt=strict=0 $pkgs" in l)
+    assert "||" in line
+    # python3 stays fatal: verify cannot run without it.
+    assert "dnf install -y python3" in script and "||" not in next(
+        l for l in script.splitlines() if "dnf install -y python3" in l)
+
+
+def test_prepare_fails_on_empty_qt_version():
+    run = next(s for s in _steps("prepare") if s.get("id") == "qt")["run"]
+    assert "::error::" in run and "exit 1" in run
+
+
+def test_readme_runtime_packages_match_verify_linux():
+    sys.path.insert(0, str(ROOT / ".github/release"))
+    import verify_linux
+    readme = (ROOT / ".github/release/README.md").read_text(encoding="utf-8")
+    assert " ".join(verify_linux.LINUX_RUNTIME_PACKAGES) in readme

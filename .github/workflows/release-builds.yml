@@ -35,6 +35,7 @@ jobs:
   prepare:
     name: Prepare (tests, lint, version)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.meta.outputs.version }}
       upstream_version: ${{ steps.meta.outputs.upstream_version }}
@@ -68,7 +69,10 @@ jobs:
 
       - name: Read Qt version
         id: qt
-        run: echo "qt_version=$(sed -n 's/^QT_VERSION=//p' ci/windows/versions.env)" >> "$GITHUB_OUTPUT"
+        run: |
+          qt="$(sed -n 's/^QT_VERSION=//p' ci/windows/versions.env)"
+          test -n "$qt" || { echo "::error::QT_VERSION not found in ci/windows/versions.env"; exit 1; }
+          echo "qt_version=$qt" >> "$GITHUB_OUTPUT"
 
   windows:
     name: Windows x86_64
@@ -379,7 +383,7 @@ jobs:
             set -euo pipefail
             dnf install -y python3
             pkgs="$(PYTHONPATH=.github/release python3 -c "import verify_linux; print(\" \".join(verify_linux.LINUX_RUNTIME_PACKAGES))")"
-            dnf install -y $pkgs
+            dnf install -y --setopt=strict=0 $pkgs || echo "::warning::dnf install failed; missing packages will show as not found in the report"
             python3 .github/release/verify_linux.py --bundle "verify-bundle/xSTUDIO-$VERSION" --report verify-report.txt --report-only'
 
       - name: Upload verify report
