@@ -28,7 +28,7 @@ def test_tag_version_mismatch_fails():
         compute_version("tag", "studio-v1.4.1-1", "a" * 40, "1.4.0")
 
 
-@pytest.mark.parametrize("tag", ["studio-1.4.0-1", "studio-v1.4.0", "v1.4.0", "studio-v1.4-1"])
+@pytest.mark.parametrize("tag", ["studio-1.4.0-1", "studio-v1.4.0", "v1.4.0", "studio-v1.4-1", "studio-v1.4.0-1\n"])
 def test_malformed_tag_fails(tag):
     with pytest.raises(ValueError):
         compute_version("tag", tag, "a" * 40, "1.4.0")
@@ -39,7 +39,7 @@ def test_notes_contents():
     for s in [
         "v1.4.0-1", "1.4.0", "develop", "f" * 40, "Qt 6.8.3", "0001-macos-ci-arch-overrides.patch",
         "xattr -dr com.apple.quarantine", "More info", "Run anyway", "Rocky", "glibc 2.34",
-        "ad-hoc signed",
+        "ad-hoc signed", "xSTUDIO-v1.4.0-1-linux-x86_64-rocky9.tar.gz",
     ]:
         assert s in n
 

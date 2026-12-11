@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-TAG_RE = re.compile(r"^studio-v(\d+\.\d+\.\d+)-(\d+)$")
+TAG_RE = re.compile(r"studio-v(\d+\.\d+\.\d+)-(\d+)")
 _VERSION_RE = re.compile(r'set\(\s*XSTUDIO_GLOBAL_VERSION\s+"(\d+\.\d+\.\d+)"', re.IGNORECASE)
 
 # The upstream branch this fork tracks; shown in the release notes.
@@ -29,7 +29,7 @@ def xstudio_version(cmakelists_text: str) -> str:
 def compute_version(ref_type: str, ref_name: str, sha: str, upstream: str) -> str:
     if ref_type != "tag":
         return f"{upstream}-dev-{sha[:7]}"
-    m = TAG_RE.match(ref_name)
+    m = TAG_RE.fullmatch(ref_name)
     if not m:
         raise ValueError(
             f"Tag '{ref_name}' does not match studio-v<X.Y.Z>-<n> (e.g. studio-v{upstream}-1)"
@@ -70,7 +70,7 @@ More info › Run anyway.
 
 **Linux:** built on Rocky Linux 9 and needs glibc 2.34+ (Rocky/RHEL 9, Ubuntu 22.04+). Run:
 
-    tar xzf xSTUDIO-{version}-linux-x86_64.tar.gz
+    tar xzf xSTUDIO-{version}-linux-x86_64-rocky9.tar.gz
     ./xSTUDIO-{version}/bin/xstudio
 
 Verify downloads against `SHA256SUMS.txt`.
