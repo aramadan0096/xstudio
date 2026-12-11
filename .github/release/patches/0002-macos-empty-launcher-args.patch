@@ -1,0 +1,20 @@
+Let the macOS build script run without a compiler launcher.
+
+macOS ships bash 3.2, where "${arr[@]}" on an empty array fails under set -u
+("cmake_launcher_args[@]: unbound variable"). Upstream CI always sets sccache, so the
+array is never empty there; the release build sets no launcher. The ${arr[@]+...} form
+expands to nothing when the array is empty and is unchanged otherwise.
+
+diff --git a/ci/macos/scripts/build-xstudio.sh b/ci/macos/scripts/build-xstudio.sh
+index b79dff7..4730cf5 100755
+--- a/ci/macos/scripts/build-xstudio.sh
++++ b/ci/macos/scripts/build-xstudio.sh
+@@ -57,7 +57,7 @@ cmake -S "${REPO_ROOT}" -B "${REPO_ROOT}/build" \
+   -DBUILD_TESTING="${BUILD_TESTING:-OFF}" \
+   -DVCPKG_MANIFEST_INSTALL=OFF \
+   -DVCPKG_INSTALLED_DIR="${REPO_ROOT}/vcpkg_installed" \
+-  "${cmake_launcher_args[@]}"
++  ${cmake_launcher_args[@]+"${cmake_launcher_args[@]}"}
+ 
+ log "Building xSTUDIO"
+ cmake --build "${REPO_ROOT}/build" -j "${JOBS}"

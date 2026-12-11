@@ -1,0 +1,20 @@
+Install Qt on Linux with the arch name Qt 6.7+ uses.
+
+From Qt 6.7 the Linux desktop arch in the Qt online repository is linux_gcc_64; gcc_64
+no longer exists, so aqt fails with "The packages ['qt_base', 'qtimageformats', 'qtpdf']
+were not found". aqt still installs into <version>/gcc_64, so QT_GCC is unchanged.
+Upstream develop CI (run 47855497478) fails at the same step.
+
+diff --git a/ci/linux/scripts/build-tools.sh b/ci/linux/scripts/build-tools.sh
+index 755feea..00b9f22 100755
+--- a/ci/linux/scripts/build-tools.sh
++++ b/ci/linux/scripts/build-tools.sh
+@@ -48,7 +48,7 @@ if [ -d "${QT6_DIR}" ]; then
+     log "Qt already present at ${QT_GCC} (skipping aqtinstall)"
+ else
+     log "Installing Qt ${QT_VERSION} (gcc_64 + qtimageformats + qtpdf) into ${QT_ROOT}"
+-    python3 -m aqt install-qt linux desktop "${QT_VERSION}" gcc_64 \
++    python3 -m aqt install-qt linux desktop "${QT_VERSION}" linux_gcc_64 \
+         --modules qtimageformats qtpdf \
+         --outputdir "${QT_ROOT}"
+ fi

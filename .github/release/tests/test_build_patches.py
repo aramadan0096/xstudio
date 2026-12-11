@@ -31,17 +31,23 @@ def _tree_with(tmp_path: Path, rels) -> Path:
     return tree
 
 
-def test_every_patch_applies_to_tree(tmp_path):
+def _patched_tree(tmp_path: Path) -> Path:
+    """A scratch tree holding every file the patches touch, with all patches applied."""
     patches = list_patches(PATCH_DIR)
     assert patches
     rels = {r for p in patches for r in re.findall(r"^\+\+\+ b/(\S+)", p.read_text(encoding="utf-8"), re.M)}
+    tree = _tree_with(tmp_path, rels)
     # Raises PatchError naming the stale patch.
-    apply_patches(PATCH_DIR, _tree_with(tmp_path, rels))
+    apply_patches(PATCH_DIR, tree)
+    return tree
+
+
+def test_every_patch_applies_to_tree(tmp_path):
+    _patched_tree(tmp_path)
 
 
 def test_macos_patch_defaults_preserve_upstream(tmp_path):
-    tree = _tree_with(tmp_path, MACOS_SCRIPTS)
-    apply_patches(PATCH_DIR, tree)
+    tree = _patched_tree(tmp_path)
     bash = shutil.which("bash")
     for rel in MACOS_SCRIPTS:
         subprocess.run([bash, "-n", rel], cwd=tree, check=True)
@@ -50,3 +56,18 @@ def test_macos_patch_defaults_preserve_upstream(tmp_path):
     assert '--triplet "${VCPKG_TARGET_TRIPLET:-arm-osx}"' in deps
     assert '--preset "${CMAKE_PRESET:-MacOSNinjaRelease}"' in build
     assert "--triplet arm-osx" not in deps and "--preset MacOSNinjaRelease" not in build
+
+
+def test_upstream_ci_fixes(tmp_path):
+    tools_rel = "ci/linux/scripts/build-tools.sh"
+    otio_rel = "cmake/vcpkg_overlay_ports/opentimelineio/portfile.cmake"
+    tree = _patched_tree(tmp_path)
+    build = (tree / MACOS_SCRIPTS[1]).read_text(encoding="utf-8")
+    tools = (tree / tools_rel).read_text(encoding="utf-8")
+    otio = (tree / otio_rel).read_text(encoding="utf-8")
+    # bash 3.2 (macOS) treats "${a[@]}" on an empty array as unbound under set -u.
+    assert '${cmake_launcher_args[@]+"${cmake_launcher_args[@]}"}' in build
+    assert '  "${cmake_launcher_args[@]}"' not in build
+    subprocess.run([shutil.which("bash"), "-n", tools_rel], cwd=tree, check=True)
+    assert 'install-qt linux desktop "${QT_VERSION}" linux_gcc_64' in tools
+    assert "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON" in otio

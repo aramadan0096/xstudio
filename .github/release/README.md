@@ -97,6 +97,16 @@ Patch `0001-macos-ci-arch-overrides.patch` lets the macOS CI scripts take `VCPKG
 and `CMAKE_PRESET` from the environment, which the Intel build needs (`x64-osx`,
 `MacOSIntelNinjaRelease`).
 
+The next three fix bugs that also break upstream's own develop CI (run 47855497478). Delete
+each one when upstream ships the fix:
+
+- `0002-macos-empty-launcher-args.patch`: the macOS build script fails under bash 3.2 when no
+  compiler launcher (sccache) is set.
+- `0003-linux-qt-aqt-arch.patch`: from Qt 6.7 the Linux arch for aqt is `linux_gcc_64`, not
+  `gcc_64`.
+- `0004-otio-windows-export-all-symbols.patch`: OpenTimelineIO 0.18.1 does not export some
+  symbols from its Windows DLLs, so `timeline.dll` fails to link.
+
 ## Installing (for artists)
 
 **Windows:** run `xSTUDIO-<version>-windows-x86_64-setup.exe`. Alternatively, unzip the portable

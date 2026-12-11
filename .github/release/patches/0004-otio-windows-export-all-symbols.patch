@@ -1,0 +1,21 @@
+Export every OpenTimelineIO symbol from the Windows DLLs.
+
+OTIO 0.18.1 misses its OTIO_API export macro on some declarations the timeline library
+uses: the Gap(RationalTime, ...) constructor, the ImageSequenceReference constructor and
+end_frame(), and the deserialize_json_from_string definition. On Windows those symbols
+are not in the DLL, so timeline.dll fails with LNK2019 / LNK1120. Upstream develop CI
+(run 47855497478, windows-x64) fails the same way. CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS
+exports them all; it has no effect on other platforms.
+
+diff --git a/cmake/vcpkg_overlay_ports/opentimelineio/portfile.cmake b/cmake/vcpkg_overlay_ports/opentimelineio/portfile.cmake
+index d092a44..51d59d8 100644
+--- a/cmake/vcpkg_overlay_ports/opentimelineio/portfile.cmake
++++ b/cmake/vcpkg_overlay_ports/opentimelineio/portfile.cmake
+@@ -31,6 +31,7 @@ vcpkg_cmake_configure(
+         -DOTIO_CXX_INSTALL=ON
+         -DOTIO_AUTOMATIC_SUBMODULES=OFF
+         -DOTIO_INSTALL_COMMANDLINE_TOOLS=OFF
++        -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON
+ )
+ 
+ vcpkg_cmake_install()
