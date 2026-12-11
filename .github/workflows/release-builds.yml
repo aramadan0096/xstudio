@@ -237,6 +237,22 @@ jobs:
         with:
           vcpkg-root: ${{ env.VCPKG_ROOT }}
 
+      - name: Install Mono (Intel)
+        # Homebrew has no Intel bottles any more, so `brew install mono` builds mono and LLVM
+        # from source for hours. Use Mono's universal installer instead; patch 0007 then skips brew.
+        if: matrix.arch == 'x86_64'
+        env:
+          MONO_PKG_URL: https://download.mono-project.com/archive/6.12.0/macos-10-universal/MonoFramework-MDK-6.12.0.206.macos10.xamarin.universal.pkg
+          MONO_PKG_SHA256: 80b0dbfa59ba9ed76dbf1393998e6a2ed2d1ccc8f5850c7a46fbe31a2aea88d8
+        run: |
+          if ! command -v mono >/dev/null 2>&1; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/mono.pkg" "$MONO_PKG_URL"
+            echo "$MONO_PKG_SHA256  $RUNNER_TEMP/mono.pkg" | shasum -a 256 -c -
+            pkgutil --check-signature "$RUNNER_TEMP/mono.pkg"
+            sudo installer -pkg "$RUNNER_TEMP/mono.pkg" -target /
+            echo /Library/Frameworks/Mono.framework/Versions/Current/Commands >> "$GITHUB_PATH"
+          fi
+
       - name: Set up NuGet credentials
         uses: ./.github/actions/setup-nuget-credentials
         with:

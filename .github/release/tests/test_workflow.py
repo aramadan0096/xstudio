@@ -198,3 +198,14 @@ def test_readme_runtime_packages_match_verify_linux():
     import verify_linux
     readme = (ROOT / ".github/release/README.md").read_text(encoding="utf-8")
     assert " ".join(verify_linux.LINUX_RUNTIME_PACKAGES) in readme
+
+
+def test_intel_mono_from_pinned_pkg_before_nuget():
+    steps = _steps("macos")
+    names = [s.get("name") for s in steps]
+    mono = steps[names.index("Install Mono (Intel)")]
+    assert mono["if"] == "matrix.arch == 'x86_64'"
+    assert re.fullmatch(r"[0-9a-f]{64}", mono["env"]["MONO_PKG_SHA256"])
+    assert mono["env"]["MONO_PKG_URL"].startswith("https://download.mono-project.com/")
+    assert "shasum -a 256 -c" in mono["run"] and "pkgutil --check-signature" in mono["run"]
+    assert names.index("Install Mono (Intel)") < names.index("Set up NuGet credentials")

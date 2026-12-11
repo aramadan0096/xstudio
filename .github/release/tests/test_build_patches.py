@@ -79,3 +79,5 @@ def test_upstream_ci_fixes(tmp_path):
     py = (tree / "src/embedded_python/src/CMakeLists.txt").read_text(encoding="utf-8")
     assert "install(DIRECTORY ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/python3 DESTINATION bin)" in py
     assert "../../../vcpkg_installed" not in py
+    nuget = (tree / ".github/actions/setup-nuget-credentials/action.yml").read_text(encoding="utf-8")
+    assert "if ! command -v mono >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then" in nuget
