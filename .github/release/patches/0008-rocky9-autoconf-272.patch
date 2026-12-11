@@ -1,0 +1,30 @@
+Build autoconf 2.72 in the Rocky 9 toolchain image.
+
+vcpkg's python3 port (CPython 3.13) runs `autoreconf -vfi`, and CPython's configure.ac has
+AC_PREREQ([2.71]). Rocky 9 ships autoconf 2.69, so the port fails with exit code 63 (run
+48825295277). The image builds autoconf 2.72 from the GNU tarball (sha256-pinned) into
+/usr/local, which comes before /usr/bin on PATH; the dnf autoconf stays in place.
+
+diff --git a/ci/linux/dockerfiles/rocky9.toolchain.Dockerfile b/ci/linux/dockerfiles/rocky9.toolchain.Dockerfile
+index 5d61f35..3ac7b50 100644
+--- a/ci/linux/dockerfiles/rocky9.toolchain.Dockerfile
++++ b/ci/linux/dockerfiles/rocky9.toolchain.Dockerfile
+@@ -55,4 +55,18 @@ RUN mkdir -p /opt/vcpkg-python/bin \
+     && ln -s /usr/bin/python3.12 /opt/vcpkg-python/bin/python3
+ ENV PATH=/opt/vcpkg-python/bin:${PATH}
+ 
++# vcpkg's python3 port runs autoreconf, and CPython >= 3.12 needs autoconf >= 2.71
++# (AC_PREREQ). Rocky 9 ships 2.69, so build 2.72 into /usr/local, ahead of /usr/bin.
++ARG AUTOCONF_VERSION=2.72
++ARG AUTOCONF_SHA256=afb181a76e1ee72832f6581c0eddf8df032b83e2e0239ef79ebedc4467d92d6e
++RUN wget -q --tries=3 -O /tmp/autoconf.tar.gz \
++        "https://ftpmirror.gnu.org/gnu/autoconf/autoconf-${AUTOCONF_VERSION}.tar.gz" \
++    && echo "${AUTOCONF_SHA256}  /tmp/autoconf.tar.gz" | sha256sum -c - \
++    && tar -xzf /tmp/autoconf.tar.gz -C /tmp \
++    && cd "/tmp/autoconf-${AUTOCONF_VERSION}" \
++    && ./configure --prefix=/usr/local \
++    && make -j"$(nproc)" install \
++    && cd / && rm -rf /tmp/autoconf.tar.gz "/tmp/autoconf-${AUTOCONF_VERSION}" \
++    && /usr/local/bin/autoconf --version | head -1
++
+ WORKDIR /src/xstudio

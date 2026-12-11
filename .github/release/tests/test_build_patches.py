@@ -76,6 +76,8 @@ def test_upstream_ci_fixes(tmp_path):
     assert "ln -s /usr/bin/python3.12 /opt/vcpkg-python/bin/python3" in rocky
     # The PATH shim must come after build-tools.sh, which runs on the system python3.
     assert rocky.index("build-tools.sh\n") < rocky.index("ENV PATH=/opt/vcpkg-python/bin")
+    assert "ARG AUTOCONF_SHA256=afb181a76e1ee72832f6581c0eddf8df032b83e2e0239ef79ebedc4467d92d6e" in rocky
+    assert 'sha256sum -c -' in rocky and "./configure --prefix=/usr/local" in rocky
     py = (tree / "src/embedded_python/src/CMakeLists.txt").read_text(encoding="utf-8")
     assert "install(DIRECTORY ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/python3 DESTINATION bin)" in py
     assert "../../../vcpkg_installed" not in py
