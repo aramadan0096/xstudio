@@ -11,10 +11,13 @@ SCRIPT = Path(__file__).resolve().parents[1] / "package-macos.sh"
 
 def _find_bash():
     # On Windows, PATH bash can be WSL's System32\bash.exe, which cannot see these paths.
-    if os.name == "nt":
-        git_bash = Path("C:/Program Files/Git/bin/bash.exe")
-        return str(git_bash) if git_bash.exists() else None
-    return shutil.which("bash")
+    git_bash = Path("C:/Program Files/Git/bin/bash.exe")
+    if os.name == "nt" and git_bash.exists():
+        return str(git_bash)
+    found = shutil.which("bash")
+    if found and "system32" in found.lower().replace("\\", "/"):
+        return None
+    return found
 
 
 BASH = _find_bash()
@@ -41,7 +44,7 @@ def _stubs(tmp_path: Path, hdiutil_failures: int, verify_failures: int) -> Path:
             f'n=$(( $(cat "{(tmp_path / "hdiutil-count").as_posix()}") + 1 )); '
             f'echo "$n" > "{(tmp_path / "hdiutil-count").as_posix()}"; '
             f'if [ "$n" -le {hdiutil_failures} ]; then echo "hdiutil: create failed - Resource busy" >&2; exit 1; fi; '
-            'for last; do :; done; touch "$last"'
+            'echo "created: fake"; for last; do :; done; touch "$last"'
         ),
     }
     for name, body in scripts.items():
@@ -71,7 +74,7 @@ def test_hdiutil_busy_is_retried(tmp_path):
     assert res.returncode == 0, res.stderr
     assert calls == 3
     assert (tmp_path / "out/xSTUDIO-v1-macos-arm64.dmg").exists()
-    assert res.stdout.strip().endswith("xSTUDIO-v1-macos-arm64.dmg")
+    assert res.stdout.strip() == (tmp_path / "out").as_posix() + "/xSTUDIO-v1-macos-arm64.dmg"
 
 
 def test_hdiutil_gives_up_after_five_attempts(tmp_path):

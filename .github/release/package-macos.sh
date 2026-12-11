@@ -19,23 +19,23 @@ if [[ ! -d "$app" ]]; then
   exit 1
 fi
 
-if ! codesign --verify --deep --strict --verbose=2 "$app"; then
+if ! codesign --verify --deep --strict --verbose=2 "$app" >&2; then
   echo "codesign verification failed; re-signing ad hoc once" >&2
-  codesign --force --deep --sign - "$app"
-  codesign --verify --deep --strict --verbose=2 "$app"
+  codesign --force --deep --sign - "$app" >&2
+  codesign --verify --deep --strict --verbose=2 "$app" >&2
 fi
 
 mkdir -p "$out_dir"
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
-ditto "$app" "$staging/$(basename "$app")"
+ditto "$app" "$staging/$(basename "$app")" >&2
 ln -s /Applications "$staging/Applications"
 
 dmg="$out_dir/xSTUDIO-$version-macos-$arch.dmg"
 # hdiutil intermittently fails on CI runners ("Resource busy"); retry before giving up.
 delay="${HDIUTIL_RETRY_DELAY:-10}"
 for attempt in 1 2 3 4 5; do
-  if hdiutil create -volname "xSTUDIO $version" -srcfolder "$staging" -format UDZO -ov "$dmg"; then
+  if hdiutil create -volname "xSTUDIO $version" -srcfolder "$staging" -format UDZO -ov "$dmg" >&2; then
     break
   fi
   if [[ $attempt -eq 5 ]]; then
