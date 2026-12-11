@@ -71,3 +71,8 @@ def test_upstream_ci_fixes(tmp_path):
     subprocess.run([shutil.which("bash"), "-n", tools_rel], cwd=tree, check=True)
     assert 'install-qt linux desktop "${QT_VERSION}" linux_gcc_64' in tools
     assert "-DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON" in otio
+    rocky = (tree / "ci/linux/dockerfiles/rocky9.toolchain.Dockerfile").read_text(encoding="utf-8")
+    assert "python3.12 python3.12-pip" in rocky
+    assert "ln -s /usr/bin/python3.12 /opt/vcpkg-python/bin/python3" in rocky
+    # The PATH shim must come after build-tools.sh, which runs on the system python3.
+    assert rocky.index("build-tools.sh\n") < rocky.index("ENV PATH=/opt/vcpkg-python/bin")

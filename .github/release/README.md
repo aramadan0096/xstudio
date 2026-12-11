@@ -97,7 +97,7 @@ Patch `0001-macos-ci-arch-overrides.patch` lets the macOS CI scripts take `VCPKG
 and `CMAKE_PRESET` from the environment, which the Intel build needs (`x64-osx`,
 `MacOSIntelNinjaRelease`).
 
-The next three fix bugs that also break upstream's own develop CI (run 47855497478). Delete
+The next four fix bugs that also break upstream's own develop CI (run 47855497478). Delete
 each one when upstream ships the fix:
 
 - `0002-macos-empty-launcher-args.patch`: the macOS build script fails under bash 3.2 when no
@@ -106,6 +106,8 @@ each one when upstream ships the fix:
   `gcc_64`.
 - `0004-otio-windows-export-all-symbols.patch`: OpenTimelineIO 0.18.1 does not export some
   symbols from its Windows DLLs, so `timeline.dll` fails to link.
+- `0005-rocky9-python312-for-vcpkg.patch`: vcpkg's meson needs Python 3.10 or later; Rocky 9's
+  system `python3` is 3.9.
 
 ## Installing (for artists)
 
