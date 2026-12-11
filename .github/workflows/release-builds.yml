@@ -261,11 +261,44 @@ jobs:
           username: ${{ env.NUGET_OWNER }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Install build tools (Intel)
+        # build-deps.sh runs `brew install`, which on Intel compiles every outdated tool from
+        # source (cmake alone took 26 min) and fetches GNU sources from ftp.gnu.org, which timed
+        # out (run 48832306710). The runner image already has cmake, ninja, pkg-config, autoconf
+        # and libtool; add the rest here and run build-deps.sh with SKIP_BREW=1.
+        # Hashes match the Homebrew formulas.
+        if: matrix.arch == 'x86_64'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          AUTOMAKE_VERSION: '1.20'
+          AUTOMAKE_SHA256: f6f34dad4cbe395715762b0710f7c511e39bd5cf777e6b95818ccbecf7714248
+          AUTOCONF_ARCHIVE_VERSION: '2026.11.11'
+          AUTOCONF_ARCHIVE_SHA256: 2c18f15e2b3bb79e09622b27391df07d8608ce9f07fbfc7c1143fa683891ab26
+        run: |
+          set -euo pipefail
+          brew list nasm >/dev/null 2>&1 || brew install nasm  # still has an Intel bottle
+          build_gnu() {  # <name> <version> <sha256>
+            local tarball="$RUNNER_TEMP/$1-$2.tar.xz"
+            curl -fsSL --retry 5 --retry-all-errors -o "$tarball" "https://ftpmirror.gnu.org/gnu/$1/$1-$2.tar.xz"
+            echo "$3  $tarball" | shasum -a 256 -c -
+            tar -xJf "$tarball" -C "$RUNNER_TEMP"
+            (cd "$RUNNER_TEMP/$1-$2" && ./configure --prefix=/usr/local && make -j"$(sysctl -n hw.ncpu)" install)
+          }
+          command -v automake >/dev/null 2>&1 \
+            || build_gnu automake "$AUTOMAKE_VERSION" "$AUTOMAKE_SHA256"
+          [ -f /usr/local/share/aclocal/ax_check_compile_flag.m4 ] \
+            || build_gnu autoconf-archive "$AUTOCONF_ARCHIVE_VERSION" "$AUTOCONF_ARCHIVE_SHA256"
+          for tool in cmake ninja pkg-config autoconf autoreconf automake glibtoolize nasm; do
+            command -v "$tool"
+          done
+
       - name: Build deps
         env:
           # Honoured through patch 0001.
           VCPKG_TARGET_TRIPLET: ${{ matrix.triplet }}
           CMAKE_PRESET: ${{ matrix.preset }}
+          SKIP_BREW: ${{ matrix.arch == 'x86_64' && '1' || '0' }}
         run: bash ci/macos/scripts/build-deps.sh
 
       - name: Build xSTUDIO

@@ -209,3 +209,16 @@ def test_intel_mono_from_pinned_pkg_before_nuget():
     assert mono["env"]["MONO_PKG_URL"].startswith("https://download.mono-project.com/")
     assert "shasum -a 256 -c" in mono["run"] and "pkgutil --check-signature" in mono["run"]
     assert names.index("Install Mono (Intel)") < names.index("Set up NuGet credentials")
+
+
+def test_intel_build_tools_skip_brew():
+    steps = _steps("macos")
+    names = [s.get("name") for s in steps]
+    tools = steps[names.index("Install build tools (Intel)")]
+    assert tools["if"] == "matrix.arch == 'x86_64'"
+    for key in ("AUTOMAKE_SHA256", "AUTOCONF_ARCHIVE_SHA256"):
+        assert re.fullmatch(r"[0-9a-f]{64}", tools["env"][key])
+    assert "shasum -a 256 -c" in tools["run"] and "https://ftpmirror.gnu.org/gnu/" in tools["run"]
+    deps = steps[names.index("Build deps")]
+    assert deps["env"]["SKIP_BREW"] == "${{ matrix.arch == 'x86_64' && '1' || '0' }}"
+    assert names.index("Install build tools (Intel)") < names.index("Build deps")
