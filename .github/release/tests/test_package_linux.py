@@ -36,7 +36,8 @@ def _run(tmp_path: Path, with_stdlib: bool):
     stub = tmp_path / "stubs"
     _touch(stub / "cmake", b'#!/usr/bin/env bash\n'
            b'echo "cmake $*"; mkdir -p "$4/bin" "$4/lib/python/xstudio"; '
-           b'echo upstream > "$4/bin/xstudio"; echo elf > "$4/bin/xstudio.bin"\n')
+           b'echo upstream > "$4/bin/xstudio"; echo elf > "$4/bin/xstudio.bin"; '
+           b'echo dneg > "$4/bin/xstudio_desktop_integration"\n')
     (stub / "cmake").chmod(0o755)
 
     env = dict(os.environ, PATH=f"{stub}{os.pathsep}{os.environ['PATH']}", XSTUDIO_SRC=src.as_posix(),
@@ -62,6 +63,7 @@ def test_package_layout(tmp_path):
         assert r + want in names
     assert r + "qt/plugins/sqldrivers" not in names
     assert r + "lib/libfoo.a" not in names
+    assert r + "bin/xstudio_desktop_integration" not in names
     assert launcher == (RELEASE / "linux-launcher.sh").read_bytes()
 
 

@@ -80,6 +80,8 @@ else
 fi
 
 install -m 755 "$here/linux-launcher.sh" "$stage/bin/xstudio"
+# Upstream's wrapper called this; it writes a .desktop entry with a hardcoded DNEG path.
+rm -f "$stage/bin/xstudio_desktop_integration"
 
 tarball="$out_dir/$name-linux-x86_64-rocky9.tar.gz"
 tar -C "$out_dir" -czf "$tarball" "$name"

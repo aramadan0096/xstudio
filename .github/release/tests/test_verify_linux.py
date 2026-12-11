@@ -32,6 +32,13 @@ def test_flags_symbol_version_not_found():
         "bin/xstudio.bin: /b/bin/xstudio.bin: /lib64/libc.so.6: version `GLIBC_2.38' not found"]
 
 
+def test_unparsed_arrow_line_fails_closed():
+    text = ("\tlinux-vdso.so.1 =>  (0x00007ffc8a9f4000)\n"
+            "\tlibfoo.so => ../lib/libfoo.so (0x00007f3b2c000000)\n")
+    errs = offenses("x", parse_ldd(text), BUNDLE)
+    assert errs == ["x: unparsed ldd line for libfoo.so: ../lib/libfoo.so"]
+
+
 def test_flags_host_paths(fixtures_dir):
     deps = parse_ldd((fixtures_dir / "ldd_host_paths.txt").read_text())
     errs = offenses("bin/xstudio.bin", deps, BUNDLE)
@@ -68,11 +75,14 @@ def test_runtime_packages_verbatim():
     ]
 
 
-def _bundle_with_elfs(tmp_path: Path) -> Path:
+def _bundle_with_elfs(tmp_path: Path, stdlib: bool = True) -> Path:
     bundle = tmp_path / "xSTUDIO-v1"
     (bundle / "bin").mkdir(parents=True)
     (bundle / "bin" / "xstudio.bin").write_bytes(b"\x7fELF\x02\x01\x01" + b"\0" * 16)
     (bundle / "lib").mkdir()
+    if stdlib:
+        (bundle / "lib" / "python3.13").mkdir()
+        (bundle / "lib" / "python3.13" / "os.py").write_bytes(b"")
     (bundle / "lib" / "config.o").write_bytes(b"\x7fELF\x02\x01\x01" + b"\0" * 16)
     (bundle / "bin" / "xstudio").write_bytes(b"#!/usr/bin/env bash\n")
     return bundle
@@ -109,3 +119,12 @@ def test_main_exit_codes(tmp_path, fixtures_dir, monkeypatch):
 
     monkeypatch.setattr(verify_linux, "_run", _fake_ldd(""))
     assert verify_linux.main(["--bundle", str(bundle), "--report", str(report)]) == 0
+
+
+def test_missing_stdlib_is_an_offense(tmp_path, monkeypatch):
+    bundle = _bundle_with_elfs(tmp_path, stdlib=False)
+    report = tmp_path / "report.txt"
+    monkeypatch.setattr(verify_linux, "_run", _fake_ldd(""))
+    assert verify_linux.main(["--bundle", str(bundle), "--report", str(report)]) == 1
+    assert "lib/python3.*/os.py" in report.read_text()
+    assert verify_linux.main(["--bundle", str(bundle), "--report", str(report), "--report-only"]) == 0

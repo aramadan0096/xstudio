@@ -14,7 +14,8 @@ export XSTUDIO_ROOT="$root/share/xstudio"
 export LD_LIBRARY_PATH="$root/share/xstudio/lib:$root/lib:$root/qt/lib"
 export QT_PLUGIN_PATH="$root/qt/plugins"
 export QML2_IMPORT_PATH="$root/qt/qml"
-export PYTHONPATH="$root/lib/python"
+# The caller's PYTHONPATH (studio pipeline modules) goes after the bundle's; their LD_LIBRARY_PATH does not.
+export PYTHONPATH="$root/lib/python${PYTHONPATH:+:$PYTHONPATH}"
 # The embedded interpreter's stdlib is at $root/lib/python3.X; pin PYTHONHOME rather than rely
 # on embedded_python.cpp deriving it from where libpython was loaded.
 export XSTUDIO_PYTHONHOME="$root"

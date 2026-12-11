@@ -4,7 +4,9 @@
 Runs ldd on every ELF file in the extracted bundle, with the launcher's LD_LIBRARY_PATH, and flags:
 - every dependency ldd reports as "not found";
 - every dependency that resolves on the build machine (/opt/qt, /src/, vcpkg_installed);
-- every dependency outside the bundle and outside /lib64, /usr/lib64, /lib and /usr/lib.
+- every dependency outside the bundle and outside /lib64, /usr/lib64, /lib and /usr/lib;
+- every "=>" line it cannot parse;
+- a bundle without the Python stdlib (lib/python3.*/os.py), which ldd cannot see.
 
 Run it in a plain rockylinux:9 container with LINUX_RUNTIME_PACKAGES installed: a "not found"
 that persists there is a library missing from the bundle.
@@ -49,7 +51,8 @@ def parse_ldd(text: str) -> list[tuple[str, str | None]]:
             rest = rest.strip()
             if rest == "not found":
                 deps.append((name.strip(), None))
-            elif rest.startswith("/"):
+            elif not rest.startswith("(0x"):  # "(0x..)" alone is the old-glibc vdso form
+                # anything not absolute is kept, so offenses() reports it rather than dropping it
                 deps.append((name.strip(), rest.split(" (0x")[0].strip()))
         elif " not found" in line:  # "<elf>: /lib64/libc.so.6: version `GLIBC_2.38' not found (required by ...)"
             deps.append((line.split(" not found")[0], None))
@@ -70,6 +73,8 @@ def offenses(elf: str, deps: list[tuple[str, str | None]], bundle: Path) -> list
     for name, path in deps:
         if path is None:
             errs.append(f"{elf}: {name} not found")
+        elif not path.startswith("/"):
+            errs.append(f"{elf}: unparsed ldd line for {name}: {path}")
         elif _under(path, root):  # checked first: the bundle itself may sit under /src/
             continue
         elif any(m in path for m in HOST_MARKERS):
@@ -120,6 +125,9 @@ def scan(bundle: Path) -> tuple[int, list[str]]:
             continue
         # symbol-version failures may land on stderr even when ldd exits 0
         errs.extend(offenses(rel, parse_ldd(res.stdout + "\n" + res.stderr), bundle))
+    # ldd cannot see it, but the embedded interpreter dies without it (PYTHONHOME=<root>)
+    if not any((bundle / "lib").glob("python3.*/os.py")):
+        errs.append("lib/python3.*/os.py: Python stdlib missing from the bundle")
     return count, errs
 
 
