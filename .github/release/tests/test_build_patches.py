@@ -83,3 +83,5 @@ def test_upstream_ci_fixes(tmp_path):
     assert "../../../vcpkg_installed" not in py
     nuget = (tree / ".github/actions/setup-nuget-credentials/action.yml").read_text(encoding="utf-8")
     assert "if ! command -v mono >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then" in nuget
+    osx = (tree / "cmake/vcpkg_triplets/x64-osx.cmake").read_text(encoding="utf-8")
+    assert 'if(PORT STREQUAL "openssl")\n    set(VCPKG_CONFIGURE_MAKE_OPTIONS no-asm)\nendif()' in osx

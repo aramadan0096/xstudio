@@ -1,0 +1,30 @@
+Build OpenSSL without assembly for x64-osx.
+
+The Intel macOS build failed to link libhttp_client.dylib (run 48858902501):
+  ld: fixup error (kind=imageOffset32) at 'anon-5' from inits-file,
+      target '_OPENSSL_cpuid_setup' does not have address
+OpenSSL's x86_64 assembly registers OPENSSL_cpuid_setup as an initializer that the new
+Apple linker cannot resolve from static libcrypto. arm64 does not build that assembly.
+vcpkg_configure_make appends VCPKG_CONFIGURE_MAKE_OPTIONS, and the port's configure wrapper
+passes no-asm through to OpenSSL's Configure. The port itself uses no-asm for universal
+macOS builds. Changing the triplet rebuilds every x64-osx port once.
+
+diff --git a/cmake/vcpkg_triplets/x64-osx.cmake b/cmake/vcpkg_triplets/x64-osx.cmake
+index 43e946f..99dc923 100644
+--- a/cmake/vcpkg_triplets/x64-osx.cmake
++++ b/cmake/vcpkg_triplets/x64-osx.cmake
+@@ -5,6 +5,14 @@ set(VCPKG_LIBRARY_LINKAGE static)
+ set(VCPKG_CMAKE_SYSTEM_NAME Darwin)
+ set(VCPKG_OSX_ARCHITECTURES x86_64)
+ 
++# OpenSSL's x86_64 assembly registers OPENSSL_cpuid_setup as a static initializer that
++# Apple's linker cannot resolve when static libcrypto is linked into a dylib ("fixup error
++# (kind=imageOffset32) ... target '_OPENSSL_cpuid_setup' does not have address").
++# The port already builds no-asm for universal macOS builds.
++if(PORT STREQUAL "openssl")
++    set(VCPKG_CONFIGURE_MAKE_OPTIONS no-asm)
++endif()
++
+ # Dynamic libs are preferred, and some cases necessary,
+ # but VCPKG will not build python3 and its dependencies
+ # as dynamic libs

@@ -97,7 +97,7 @@ Patch `0001-macos-ci-arch-overrides.patch` lets the macOS CI scripts take `VCPKG
 and `CMAKE_PRESET` from the environment, which the Intel build needs (`x64-osx`,
 `MacOSIntelNinjaRelease`).
 
-The next seven fix bugs that also break upstream's own develop CI (run 47855497478). Delete
+The next eight fix bugs that also break upstream's own develop CI (run 47855497478). Delete
 each one when upstream ships the fix:
 
 - `0002-macos-empty-launcher-args.patch`: the macOS build script fails under bash 3.2 when no
@@ -115,6 +115,8 @@ each one when upstream ships the fix:
   (pinned by sha256); this patch makes the action use it.
 - `0008-rocky9-autoconf-272.patch`: vcpkg's Python 3.13 needs autoconf 2.71 or later; Rocky 9
   ships 2.69, so the image builds 2.72 into `/usr/local`.
+- `0009-x64-osx-openssl-no-asm.patch`: OpenSSL's x86_64 assembly breaks the Intel macOS link
+  (`_OPENSSL_cpuid_setup does not have address`); build it with `no-asm` on `x64-osx`.
 
 ## Installing (for artists)
 
