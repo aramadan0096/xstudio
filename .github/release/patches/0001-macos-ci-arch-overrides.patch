@@ -1,0 +1,43 @@
+Let the macOS CI scripts take the vcpkg triplet and CMake preset from the environment.
+
+Upstream CI is arm64-only (arm-osx, MacOSNinjaRelease). The Intel package needs x64-osx
+with MacOSIntelNinjaRelease. The defaults keep upstream behaviour when the variables are
+unset (VCPKG_TARGET_TRIPLET, CMAKE_PRESET).
+
+diff --git a/ci/macos/scripts/build-deps.sh b/ci/macos/scripts/build-deps.sh
+index 32249147..56223cf5 100755
+--- a/ci/macos/scripts/build-deps.sh
++++ b/ci/macos/scripts/build-deps.sh
+@@ -92,11 +92,11 @@ fi
+ 
+ # --- vcpkg manifest ports (ffmpeg, OIIO, …) -----------------------------------
+ # Same install root as build-xstudio.sh (-DVCPKG_INSTALLED_DIR=.../vcpkg_installed).
+-log "Installing vcpkg manifest dependencies (triplet arm-osx)"
++log "Installing vcpkg manifest dependencies (triplet ${VCPKG_TARGET_TRIPLET:-arm-osx})"
+ (
+   cd "${REPO_ROOT}"
+   "${VCPKG_ROOT}/vcpkg" install \
+-    --triplet arm-osx \
++    --triplet "${VCPKG_TARGET_TRIPLET:-arm-osx}" \
+     --overlay-ports="${REPO_ROOT}/cmake/vcpkg_overlay_ports" \
+     --overlay-triplets="${REPO_ROOT}/cmake/vcpkg_triplets" \
+     --x-install-root="${REPO_ROOT}/vcpkg_installed"
+diff --git a/ci/macos/scripts/build-xstudio.sh b/ci/macos/scripts/build-xstudio.sh
+index 88235b88..b79dff7f 100755
+--- a/ci/macos/scripts/build-xstudio.sh
++++ b/ci/macos/scripts/build-xstudio.sh
+@@ -47,12 +47,12 @@ if [ -n "${CMAKE_CXX_COMPILER_LAUNCHER:-}" ]; then
+   cmake_launcher_args+=(-DCMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER}")
+ fi
+ 
+-log "Configuring with preset MacOSNinjaRelease"
++log "Configuring with preset ${CMAKE_PRESET:-MacOSNinjaRelease}"
+ # Deps live in ${REPO_ROOT}/vcpkg_installed (not build/vcpkg_installed).
+ # Keep launchers out of the environment so pip's isolated builds are unaffected.
+ env -u CMAKE_C_COMPILER_LAUNCHER -u CMAKE_CXX_COMPILER_LAUNCHER \
+ cmake -S "${REPO_ROOT}" -B "${REPO_ROOT}/build" \
+-  --preset MacOSNinjaRelease \
++  --preset "${CMAKE_PRESET:-MacOSNinjaRelease}" \
+   -DQt6_DIR="${QT6_DIR}" \
+   -DBUILD_TESTING="${BUILD_TESTING:-OFF}" \
+   -DVCPKG_MANIFEST_INSTALL=OFF \
