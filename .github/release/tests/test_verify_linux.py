@@ -23,6 +23,15 @@ def test_parse_ldd_ignores_non_dependency_lines():
     assert parse_ldd("\tstatically linked\n") == []
 
 
+def test_flags_symbol_version_not_found():
+    text = ("/b/bin/xstudio.bin: /lib64/libc.so.6: version `GLIBC_2.38' not found (required by /b/bin/xstudio.bin)\n"
+            "\tlibc.so.6 => /lib64/libc.so.6 (0x00007f3b2b600000)\n")
+    deps = parse_ldd(text)
+    assert deps[0] == ("/b/bin/xstudio.bin: /lib64/libc.so.6: version `GLIBC_2.38'", None)
+    assert offenses("bin/xstudio.bin", deps, BUNDLE) == [
+        "bin/xstudio.bin: /b/bin/xstudio.bin: /lib64/libc.so.6: version `GLIBC_2.38' not found"]
+
+
 def test_flags_host_paths(fixtures_dir):
     deps = parse_ldd((fixtures_dir / "ldd_host_paths.txt").read_text())
     errs = offenses("bin/xstudio.bin", deps, BUNDLE)

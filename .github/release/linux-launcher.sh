@@ -18,7 +18,8 @@ export PYTHONPATH="$root/lib/python"
 # The embedded interpreter's stdlib is at $root/lib/python3.X; pin PYTHONHOME rather than rely
 # on embedded_python.cpp deriving it from where libpython was loaded.
 export XSTUDIO_PYTHONHOME="$root"
-# Carried over from upstream's wrapper; XsReleaseNotes.qml reads a local file over XMLHttpRequest.
+# Carried over from upstream's wrapper (xstudio.sh.in:3-4); XsReleaseNotes.qml fetches its
+# release-notes URL (a preference, possibly file://) with XMLHttpRequest.
 export QML_IMPORT_TRACE=0
 export QML_XHR_ALLOW_FILE_READ=1
 

@@ -51,6 +51,8 @@ def parse_ldd(text: str) -> list[tuple[str, str | None]]:
                 deps.append((name.strip(), None))
             elif rest.startswith("/"):
                 deps.append((name.strip(), rest.split(" (0x")[0].strip()))
+        elif " not found" in line:  # "<elf>: /lib64/libc.so.6: version `GLIBC_2.38' not found (required by ...)"
+            deps.append((line.split(" not found")[0], None))
         elif line.startswith("/"):  # the dynamic loader: "/lib64/ld-linux-x86-64.so.2 (0x...)"
             path = line.split(" (0x")[0].strip()
             deps.append((path, path))
@@ -116,7 +118,8 @@ def scan(bundle: Path) -> tuple[int, list[str]]:
             if not any(s in out for s in _NON_DYNAMIC):  # object files, static binaries
                 errs.append(f"{rel}: ldd failed: {out.strip()}")
             continue
-        errs.extend(offenses(rel, parse_ldd(res.stdout), bundle))
+        # symbol-version failures may land on stderr even when ldd exits 0
+        errs.extend(offenses(rel, parse_ldd(res.stdout + "\n" + res.stderr), bundle))
     return count, errs
 
 

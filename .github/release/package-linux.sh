@@ -9,7 +9,7 @@
 # UNVERIFIED — confirm in stage-1 CI run (plan Task 7).
 #  1. bin/xstudio.bin is the real executable; upstream installs xstudio.sh.in as bin/xstudio
 #     (src/launch/xstudio/src/CMakeLists.txt:198-213). That wrapper hardcodes
-#     @CMAKE_INSTALL_PREFIX@ and /home/ted/Qt/5.15.2 (xstudio.sh.in:13-15), so step 4 replaces it.
+#     @CMAKE_INSTALL_PREFIX@ and /home/ted/Qt/5.15.2 (xstudio.sh.in:14-16), so step 4 replaces it.
 #     UNVERIFIED — confirm in stage-1 CI run (plan Task 7).
 #  2. xSTUDIO's own libraries install to share/xstudio/lib (cmake/macros.cmake:138-139, 333-334),
 #     plugins to share/xstudio/plugin (macros.cmake:208-209), plugin QML to
