@@ -1,0 +1,20 @@
+Install the embedded Python from vcpkg's real install directory on Windows.
+
+The rule hardcodes <build>/vcpkg_installed/x64-windows. The CI scripts install vcpkg into
+<repo>/vcpkg_installed (-DVCPKG_INSTALLED_DIR, VCPKG_MANIFEST_INSTALL=OFF), so the NSIS and
+portable packaging fail with "file INSTALL cannot find .../vcpkg_installed/x64-windows/
+tools/python3". The vcpkg toolchain always sets VCPKG_INSTALLED_DIR; its default is
+<build>/vcpkg_installed, so local builds install the same files as before.
+
+diff --git a/src/embedded_python/src/CMakeLists.txt b/src/embedded_python/src/CMakeLists.txt
+index ed3d19f..90143a8 100644
+--- a/src/embedded_python/src/CMakeLists.txt
++++ b/src/embedded_python/src/CMakeLists.txt
+@@ -45,5 +45,5 @@ set_target_properties(${PROJECT_NAME} PROPERTIES LINK_DEPENDS_NO_SHARED true)
+ 
+ if(WIN32)
+ # Install the entire python install from vcpkg to the bin/python3 folder
+-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../../../vcpkg_installed/x64-windows/tools/python3 DESTINATION bin)
++install(DIRECTORY ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/python3 DESTINATION bin)
+ endif()
+\ No newline at end of file
