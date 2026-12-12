@@ -321,12 +321,10 @@ jobs:
           rm -f build/xSTUDIO.app/Contents/PlugIns/sqldrivers/libqsql{mimer,odbc,psql}.dylib
 
       - name: Verify app bundle
-        # Report-only; a scan crash still exits 1, hence continue-on-error.
-        if: always()
-        continue-on-error: true
+        # Enforcing: any offense fails the job before the dmg is built.
         env:
           ARCH: ${{ matrix.arch }}
-        run: python3 .github/release/verify_macos.py --app build/xSTUDIO.app --arch "$ARCH" --report verify-report.txt --report-only
+        run: python3 .github/release/verify_macos.py --app build/xSTUDIO.app --arch "$ARCH" --report verify-report.txt
 
       - name: Package dmg
         env:
@@ -430,8 +428,7 @@ jobs:
           if-no-files-found: error
 
       - name: Verify bundle on stock Rocky 9
-        # Report-only in stage 1. No Qt, no toolchain: only the host packages artists install.
-        continue-on-error: true
+        # Enforcing. No Qt, no toolchain: only the host packages artists install.
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -442,7 +439,7 @@ jobs:
             dnf install -y python3
             pkgs="$(PYTHONPATH=.github/release python3 -c "import verify_linux; print(\" \".join(verify_linux.LINUX_RUNTIME_PACKAGES))")"
             dnf install -y --setopt=strict=0 $pkgs || echo "::warning::dnf install failed; missing packages will show as not found in the report"
-            python3 .github/release/verify_linux.py --bundle "verify-bundle/xSTUDIO-$VERSION" --report verify-report.txt --report-only'
+            python3 .github/release/verify_linux.py --bundle "verify-bundle/xSTUDIO-$VERSION" --report verify-report.txt'
 
       - name: Upload verify report
         if: always()

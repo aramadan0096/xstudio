@@ -165,7 +165,7 @@ EOF
 
 - Install and packaging (Windows `package`/`portable`, macOS `install`, the Linux bundle) have
   never run in upstream CI. The Linux bundle layout in `package-linux.sh` is unverified until the
-  first run. The `verify-linux-x86_64` and `verify-macos-<arch>` reports are report-only for now.
+  first run. The `verify-linux-x86_64` and `verify-macos-<arch>` checks fail the build on any offense.
 - macOS: Qt 6.8 needs macOS 12 or later. The workflow sets no deployment-target floor:
   `verify_macos.py` only records each binary's `minos`. Apps are ad-hoc signed and not notarized.
 - `macos-15-intel` is GitHub's last Intel runner, supported until about August 2027. After that,

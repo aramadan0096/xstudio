@@ -159,11 +159,11 @@ def test_windows_order_and_packaging():
         assert steps[i]["env"]["VCPKG_ROOT"] == "${{ github.workspace }}/../vcpkg", runs[i]
 
 
-def test_verify_steps_are_report_only_and_keep_reports():
+def test_verify_steps_are_enforcing_and_keep_reports():
     mac = next(s for s in _steps("macos") if "verify_macos.py" in s.get("run", ""))
-    assert mac["if"] == "always()" and mac["continue-on-error"] is True and "--report-only" in mac["run"]
+    assert "continue-on-error" not in mac and "if" not in mac and "--report-only" not in mac["run"]
     lin = _step_running("linux", "verify_linux.py")
-    assert lin["continue-on-error"] is True and "--report-only" in lin["run"]
+    assert "continue-on-error" not in lin and "--report-only" not in lin["run"]
     assert "rockylinux/rockylinux:9" in lin["run"] and "verify_linux.LINUX_RUNTIME_PACKAGES" in lin["run"]
     for job, name in (("macos", "verify-macos-${{ matrix.arch }}"), ("linux", "verify-linux-x86_64")):
         up = next(s for s in _steps(job) if s.get("with", {}).get("name") == name)
